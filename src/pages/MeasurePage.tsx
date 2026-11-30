@@ -799,16 +799,23 @@ export const MeasurePage: React.FC<MeasurePageProps> = ({
                                   : '무게 입력 · 기준 길이 맞추기'}
                               </button>
 
-                              <div>
-                                총 {videoMeta.mediapipeResult.totalRepsDetected}회 중{' '}
-                                <strong>
-                                  {videoMeta.mediapipeResult.reps
-                                    .filter((rep) => rep.usedForRegression)
-                                    .map((rep) => `${rep.repNumber}회차`)
-                                    .join('·')}
-                                </strong>{' '}
-                                반영
-                              </div>
+                              {/* MediaPipe 분석 결과가 있을 때만 반복별 측정 정보를 표시합니다. */}
+                              {videoMeta.mediapipeResult && (
+                                <div className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5 font-mono tabular-nums space-y-0.5">
+
+                                  {/* 실제 대표 MCV 계산에 반영된 반복 번호를 표시합니다. */}
+                                  <div>
+                                    총 {videoMeta.mediapipeResult.totalRepsDetected}회 중{' '}
+                                    <strong>
+                                      {videoMeta.mediapipeResult.reps
+                                        .filter((rep) => rep.usedForRegression)
+                                        .map((rep) => `${rep.repNumber}회차`)
+                                        .join('·')}
+                                    </strong>{' '}
+                                    반영
+                                  </div>
+
+                                  {/* 선택된 반복의 구심성 구간 및 평균 이동 거리를 표시합니다. */}
                                   <div>
                                     들어 올린 구간{' '}
                                     {videoMeta.mediapipeResult.concentricStartSec.toFixed(2)}s~
@@ -819,6 +826,7 @@ export const MeasurePage: React.FC<MeasurePageProps> = ({
                                     ).toFixed(1)}
                                     cm
                                   </div>
+
                                 </div>
                               )}
                             </div>
