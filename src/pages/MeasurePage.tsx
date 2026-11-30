@@ -449,7 +449,7 @@ export const MeasurePage: React.FC<MeasurePageProps> = ({
               <BookOpen className="w-4 h-4 text-blue-700 shrink-0" />
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  측정 및 이용 가이드 (15초 이하 영상 · 최초 2회만 반영 · 기준 길이 맞추기)
+                  측정 및 이용 가이드 (15초 이하 영상 · 3회 반복 시 2·3회차 반영 · 기준 길이 맞추기)
                 </h2>
                 <p className="text-xs text-slate-500">
                   측정 방식을 먼저 고르시면, 영상 분석 시 업로드 즉시 기준 길이 설정 화면이 열립니다.
