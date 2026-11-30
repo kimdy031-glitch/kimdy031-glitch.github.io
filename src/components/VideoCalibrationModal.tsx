@@ -584,11 +584,14 @@ export const VideoCalibrationModal: React.FC<VideoCalibrationModalProps> = ({
                 <div className="border border-emerald-200 bg-emerald-50/60 rounded-md p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-emerald-900">
-                      측정된 MCV (최초 {mpResult.usedRepsCount}회 평균)
+                      측정된 MCV (선택된 {mpResult.usedRepsCount}회 평균)
                     </span>
                     <span className="font-mono text-[11px] text-emerald-800 bg-white border border-emerald-200 px-2 py-0.5 rounded">
-                      총 {mpResult.totalRepsDetected}회 중 최초{' '}
-                      {mpResult.usedRepsCount}회 반영
+                      총 {mpResult.totalRepsDetected}회 중{' '}
+                      {mpResult.reps
+                        .filter((rep) => rep.usedForRegression)
+                        .map((rep) => `${rep.repNumber}회차`)
+                        .join('·')} 반영
                     </span>
                   </div>
 
@@ -600,11 +603,14 @@ export const VideoCalibrationModal: React.FC<VideoCalibrationModalProps> = ({
                     AI 자세 추정으로 추적한 양쪽 손목의 구심성 상승 속도 평균입니다.
                   </p>
 
-                  {mpResult.totalRepsDetected > 2 && (
-                    <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 leading-relaxed">
-                      <strong>피로 방지 규칙 적용:</strong> 총{' '}
-                      {mpResult.totalRepsDetected}회 반복 중 3회차 이후(
-                      {mpResult.totalRepsDetected - 2}회)는 근피로로 속도가 느려질 수 있어 제외하고 최초 2회까지만 반영했습니다.
+                  {mpResult.totalRepsDetected >= 3 && (
+                    <div className="text-[11px] text-blue-900 bg-blue-50 border border-blue-200 rounded px-2.5 py-1.5 leading-relaxed">
+                      <strong>반복 선택 규칙 적용:</strong>{' '}
+                      총 {mpResult.totalRepsDetected}회 반복 중
+                      1회차를 제외하고 2·3회차의 평균 MCV를
+                      대표 측정값으로 사용했습니다.
+                      {mpResult.totalRepsDetected > 3 &&
+                        ' 4회차 이후 반복도 대표 MCV 계산에서 제외했습니다.'}
                     </div>
                   )}
 
@@ -626,7 +632,7 @@ export const VideoCalibrationModal: React.FC<VideoCalibrationModalProps> = ({
                           </span>
                           <span className="font-semibold">
                             {rep.mcvMs.toFixed(2)} m/s ·{' '}
-                            {rep.usedForRegression ? '반영' : '피로 제외'}
+                            {rep.usedForRegression ? '반영' : '제외'}
                           </span>
                         </div>
                       ))}
@@ -702,7 +708,9 @@ const TrajectoryMiniChart: React.FC<{ result: MediaPipeMcvResult }> = ({
   return (
     <div className="bg-white border border-emerald-200 rounded p-2">
       <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1">
-        <span>손목 높이 변화 그래프 (주황색: 반영된 1~2회차)</span>
+        <span>
+          손목 높이 변화 그래프 (주황색: 대표 MCV에 반영된 반복)
+        </span>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-20">
         <polyline fill="none" stroke="#94A3B8" strokeWidth={1.5} points={allPts} />
