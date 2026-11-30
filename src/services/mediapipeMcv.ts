@@ -82,16 +82,15 @@ export function computeCalibrationFromPoints(params: {
 
 /**
  * [기능] 프레임별 손목(손 위치) 시계열 데이터에서 구심성 반복 구간(Concentric Phase)을 모두 검출하고,
- *        최초 2회 반복까지만 평균 구심성 속도 MCV(m/s) 계산에 반영하는 순수 알고리즘 함수
+ *        3회 실시 시 최초 1회를 제외한 2회 반복까지만 평균 구심성 속도 MCV(m/s) 계산에 반영하는 순수 알고리즘 함수
  * [설계 이유]
- *   - 2회 이상 반복한 영상의 경우 3회차부터 근피로가 누적되어 속도가 저하되므로
- *     선형회귀 모델 왜곡을 방지하기 위해 최초 2회(1·2회차)까지만 반영합니다.
+ *   - 1회는 최대 속도를 잘 못내는 경향이 포착될 뿐 아니라 준비 동작도 MCV에 포함되어 추적되는 현상이 발생함.
  * [원리]
  *   1) 정규화 Y좌표(위=0, 아래=1)를 화면 하단 기준 높이(m)로 변환
  *   2) 3점 이동평균 스무딩 및 중앙차분법으로 프레임별 순간 수직 속도(m/s) 산출
  *   3) 히스테리시스(돌출도 기반 Valley -> Peak 탐색)로 1회 이상 모든 구심성 상승 구간 검출
  *   4) 각 구심성 구간의 시작/종료 시점을 속도 임계치(0.04 m/s) 기준으로 정제
- *   5) 유효 반복 중 최초 2회(slice(0, 2))의 MCV 평균을 대표 MCV로 산출
+ *   5) 유효 반복 중 최초 1회를 제외한 2회(slice(1, 3))의 MCV 평균을 대표 MCV로 산출
  */
 export function computeMcvFromWristTrajectory(params: {
   rawSamples: Array<{
@@ -234,24 +233,60 @@ export function computeMcvFromWristTrajectory(params: {
           durationSec,
           displacementMeters,
           mcvMs: repMcv,
-          // 3회차부터는 근피로 영향 배제를 위해 최초 2회까지만 회귀 모델에 활용
-          usedForRegression: repNumber <= 2,
+          // 모든 반복을 검출한 후, 전체 반복 횟수에 따라 사용 여부를 결정합니다.
+          usedForRegression: false,
         });
       }
     }
   }
 
-  if (detectedReps.length === 0) {
-    const exerciseLabel = exercise === 'squat' ? '스쿼트' : '데드리프트';
-    throw new Error(
-      `영상에서 ${exerciseLabel} 들어 올리는 동작을 찾지 못했습니다. 기준 길이와 영상 화면을 확인해 주세요.`
-    );
+if (detectedReps.length === 0) {
+  const exerciseLabel = exercise === 'squat' ? '스쿼트' : '데드리프트';
+
+  throw new Error(
+    `영상에서 ${exerciseLabel} 들어 올리는 동작을 찾지 못했습니다. 기준 길이와 영상 화면을 확인해 주세요.`
+  );
+}
+
+/**
+ * [기능] 전체 반복 검출 후 대표 MCV 산출에 사용할 반복을 선택합니다.
+ *
+ * [변경된 반복 선택 규칙]
+ * - 1회 검출: 1회차 사용
+ * - 2회 검출: 1·2회차 사용
+ * - 3회 이상 검출: 2·3회차 사용
+ *
+ * [설계 목적]
+ * 3회 반복 영상에서 첫 번째 반복의 측정값이 대표 MCV에
+ * 영향을 주지 않도록 하고, 2·3회차 평균을 사용합니다.
+ */
+
+// 검출된 유효 반복의 총 개수를 확인합니다.
+const totalDetectedReps = detectedReps.length;
+
+// 반복별 사용 여부를 다시 지정합니다.
+detectedReps.forEach((rep, index) => {
+
+  if (totalDetectedReps >= 3) {
+    // 3회 이상 검출된 경우 2·3회차만 반영합니다.
+    rep.usedForRegression = index === 1 || index === 2;
+
+  } else {
+    // 1~2회 검출된 경우 기존 방식대로 모두 반영합니다.
+    rep.usedForRegression = index < 2;
   }
 
-  // 5) 최초 2회까지만 MCV 계산에 활용 (1회면 1회 값, 2회 이상이면 1·2회 평균)
-  const usedReps = detectedReps.filter((r) => r.usedForRegression);
-  const mcvMs =
-    usedReps.reduce((sum, rep) => sum + rep.mcvMs, 0) / usedReps.length;
+});
+
+// 대표 MCV 계산에 반영할 반복만 추출합니다.
+const usedReps = detectedReps.filter(
+  (rep) => rep.usedForRegression
+);
+
+// 선택된 반복의 평균 구심성 속도(MCV)를 계산합니다.
+const mcvMs =
+  usedReps.reduce((sum, rep) => sum + rep.mcvMs, 0) /
+  usedReps.length;
 
   const concentricStartSec = usedReps[0].startSec;
   const concentricEndSec = usedReps[usedReps.length - 1].endSec;
