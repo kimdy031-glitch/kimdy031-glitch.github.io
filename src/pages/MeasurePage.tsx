@@ -470,10 +470,12 @@ export const MeasurePage: React.FC<MeasurePageProps> = ({
                   STEP 01 · 영상 촬영 조건
                 </p>
                 <p className="font-semibold text-slate-900">
-                  15초 이하 · 최초 2회까지만 반영
+                  15초 이하 · 3회 반복 시 2·3회차 반영
                 </p>
                 <p className="text-slate-600">
-                  영상 길이는 <strong>최대 {MAX_VIDEO_DURATION_SEC}초 이하</strong>로 올려 주세요. <strong>2회 이상 반복한 영상은 3회차부터 피로로 인해 속도가 느려질 수 있어 최초 2회까지만</strong> MCV 계산에 사용합니다.
+                  영상 길이는 <strong>최대 {MAX_VIDEO_DURATION_SEC}초 이하</strong>로 올려 주세요.
+                  <strong>3회 이상 반복한 영상은 1회차를 제외하고 2·3회차의 평균 MCV</strong>를 계산에 사용합니다.
+                  1~2회가 검출된 경우에는 해당 반복을 모두 반영합니다.
                 </p>
               </div>
 
@@ -557,7 +559,7 @@ export const MeasurePage: React.FC<MeasurePageProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                영상을 올리고 기준 길이와 무게를 입력하면 AI 자세 추정으로 MCV를 자동 계산해 e1RM을 예측합니다. (2회 이상 반복 시 최초 2회만 반영)
+                영상을 올리고 기준 길이와 무게를 입력하면 AI 자세 추정으로 MCV를 자동 계산해 e1RM을 예측합니다. (3회 이상 반복 시 2·3회차 평균 반영)
               </p>
             </button>
 
@@ -967,7 +969,7 @@ export const MeasurePage: React.FC<MeasurePageProps> = ({
                     3. 영상 AI 자세 추정 MCV 계산 안내
                   </h3>
                   <p className="text-xs text-slate-700 leading-relaxed">
-                    영상 속 기준 물체 길이를 바탕으로 AI 자세 추정이 손목 상승 속도를 계산해 MCV로 반영합니다. 다회 반복 영상은 근피로 영향을 줄이기 위해 최초 2회 평균만 사용합니다.
+                    영상 속 기준 물체 길이를 바탕으로 AI 자세 추정이 손목 상승 속도를 계산해 MCV로 반영합니다. 3회 이상 반복을 검출하면 2·3회차의 평균 MCV를 대표값으로 사용합니다.
                   </p>
                 </div>
               ) : (
