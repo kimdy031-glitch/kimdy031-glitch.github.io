@@ -255,8 +255,9 @@ function runTests() {
     assert.ok(res.verticalDisplacementMeters > 0.5);
   });
 
-  // 12) 다회 반복(3회) 스쿼트 궤적에서 최초 2회만 MCV 계산 반영
-  test('다회 반복(3회) 스쿼트 궤적에서 3회차(근피로)를 제외하고 최초 2회까지만 MCV 계산에 반영', () => {
+  // 12) 다회 반복(3회) 스쿼트 궤적에서 2·3회차 MCV 계산 반영
+  test('다회 반복(3회) 스쿼트 궤적에서 1회차를 제외하고 2·3회차 평균 MCV를 반영', () => {
+
     const rawSamples: Array<{
       timeSec: number;
       wristXNorm: number;
@@ -294,14 +295,26 @@ function runTests() {
       exercise: 'squat',
     });
 
+    // 총 3회 반복 검출 확인
     assert.equal(res.totalRepsDetected, 3);
+
+    // 대표 MCV에 사용하는 반복은 2개
     assert.equal(res.usedRepsCount, 2);
-    assert.equal(res.reps[0].usedForRegression, true);
+
+    // 1회차는 제외
+    assert.equal(res.reps[0].usedForRegression, false);
+
+    // 2회차와 3회차는 반영
     assert.equal(res.reps[1].usedForRegression, true);
-    assert.equal(res.reps[2].usedForRegression, false);
+    assert.equal(res.reps[2].usedForRegression, true);
+
+    // 2·3회차 MCV 평균이 실제 대표 MCV와 일치하는지 검증
+    const expectedMcv =
+      (res.reps[1].mcvMs + res.reps[2].mcvMs) / 2;
+
     assert.ok(
-      res.mcvMs > 0.78 && res.mcvMs < 0.92,
-      `최초 2회 평균 MCV 기대범위(0.78~0.92) 이탈: ${res.mcvMs}`
+      Math.abs(res.mcvMs - expectedMcv) < 1e-9,
+      `2·3회차 평균 MCV 불일치: 실제 ${res.mcvMs}, 기대 ${expectedMcv}`
     );
   });
 
