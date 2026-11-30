@@ -799,18 +799,16 @@ export const MeasurePage: React.FC<MeasurePageProps> = ({
                                   : '무게 입력 · 기준 길이 맞추기'}
                               </button>
 
-                              {videoMeta.mediapipeResult && (
-                                <div className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5 font-mono tabular-nums space-y-0.5">
-                                  <div>
-                                    총 {videoMeta.mediapipeResult.totalRepsDetected}회 중{' '}
-                                    <strong>
-                                      최초 {videoMeta.mediapipeResult.usedRepsCount}회
-                                    </strong>{' '}
-                                    반영
-                                    {videoMeta.mediapipeResult.totalRepsDetected > 2
-                                      ? ' (3회~ 피로 제외)'
-                                      : ''}
-                                  </div>
+                              <div>
+                                총 {videoMeta.mediapipeResult.totalRepsDetected}회 중{' '}
+                                <strong>
+                                  {videoMeta.mediapipeResult.reps
+                                    .filter((rep) => rep.usedForRegression)
+                                    .map((rep) => `${rep.repNumber}회차`)
+                                    .join('·')}
+                                </strong>{' '}
+                                반영
+                              </div>
                                   <div>
                                     들어 올린 구간{' '}
                                     {videoMeta.mediapipeResult.concentricStartSec.toFixed(2)}s~
