@@ -203,9 +203,15 @@ export interface WristTrajectorySample {
 }
 
 /**
- * MediaPipe 영상 내 개별 반복(Rep) 구심성 구간 검출 상세
- * - 3회차 이후는 근피로 영향 배제를 위해 선형회귀(MCV) 계산에서 제외됩니다.
- */
+   * MediaPipe 영상 내 개별 반복(Rep) 구심성 구간 검출 상세
+   *
+   * [반복 선택 규칙]
+   * - 1회 검출: 1회차 반영
+   * - 2회 검출: 1·2회차 반영
+   * - 3회 이상 검출: 2·3회차 반영
+   *
+   * 선택된 반복의 MCV 평균을 대표 MCV로 사용합니다.
+   */
 export interface MediaPipeRepDetail {
   repNumber: number;
   startSec: number;
@@ -213,7 +219,7 @@ export interface MediaPipeRepDetail {
   durationSec: number;
   displacementMeters: number;
   mcvMs: number;
-  /** 최초 2회 이내 반복 여부 (true: 회귀용 MCV 평균에 반영, false: 근피로 배제) */
+  /** 대표 MCV 산출에 사용하는 반복 여부 (true: 반영, false: 제외) */
   usedForRegression: boolean;
 }
 
