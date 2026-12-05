@@ -186,10 +186,29 @@ export const ReportPage: React.FC<ReportPageProps> = ({
   );
 
   useEffect(() => {
+
+    /**
+     * [V1 기능 제어]
+     *
+     * Gemini 기능이 비활성화된 경우
+     * 결과보고서가 열려도 API를 호출하지 않습니다.
+     */
+    if (!ENABLE_GEMINI_REPORT) {
+      return;
+    }
+
+    // V2에서 Gemini 기능을 켜면 아래 코드가 실행됩니다.
     if (!activeRecordId) return;
+
     const controller = new AbortController();
-    void fetchAiInterpretation(false, controller.signal);
+
+    void fetchAiInterpretation(
+      false,
+      controller.signal
+    );
+
     return () => controller.abort();
+
   }, [
     activeRecordId,
     previousRecordId,
@@ -219,8 +238,40 @@ export const ReportPage: React.FC<ReportPageProps> = ({
     );
   }
 
+  // 기존 목적별 권장 중량 계산
   const zones = calculateRecommendedLoads(activeRecord.e1rmKg);
-  const interceptSign = activeRecord.regression.intercept >= 0 ? '+' : '-';
+
+  // 기존 회귀식 절편 부호 계산
+  const interceptSign =
+    activeRecord.regression.intercept >= 0 ? '+' : '-';
+
+  /**
+   * [V1 자동 해설]
+   *
+   * 현재 측정 기록과 이전 측정 기록을 바탕으로
+   * 규칙 기반 분석 해설을 생성합니다.
+   *
+   * Gemini API 호출이 필요하지 않습니다.
+   */
+  const ruleInterpretation = ENABLE_RULE_BASED_REPORT
+    ? generateRuleBasedInterpretation(
+        activeRecord,
+        previousRecord
+      )
+    : null;
+
+  /**
+   * [V1 측정 데이터 요약]
+   *
+   * 중량 순서대로 정렬하여
+   * 가장 가벼운 중량과 무거운 중량의 MCV를 비교합니다.
+   */
+  const sortedPoints = [...activeRecord.points].sort(
+    (a, b) => a.loadKg - b.loadKg
+  );
+
+  const firstPoint = sortedPoints[0];
+  const lastPoint = sortedPoints[sortedPoints.length - 1];
 
   /**
    * [기능] 화면에 구성된 A4 페이지([data-a4-page])별로 개별 캡처해 잘림 없이 PDF로 저장
@@ -499,8 +550,9 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                       <span className="text-base text-slate-400">kg</span>
                     </div>
 
-                    {/* Firebase AI Logic 동 나이대 비교 정보 */}
-                    <div className="mt-2.5 rounded bg-slate-800/90 border border-slate-700 px-3 py-2 space-y-1">
+                    {/* V1/V2에 따라 결과 카드 내용 전환 */}
+                    {ENABLE_GEMINI_REPORT ? (
+                      <div className="mt-2.5 rounded bg-slate-800/90 border border-slate-700 px-3 py-2 space-y-1">
                       {aiLoading ? (
                         <div className="flex items-center gap-2 text-[11px] text-cyan-300">
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -543,6 +595,43 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                         </div>
                       )}
                     </div>
+                                ) : (
+                      <div className="mt-2.5 rounded bg-slate-800/90 border border-slate-700 px-3 py-2 space-y-2">
+
+                        {/* V1: 측정 데이터 기반 자동 요약 */}
+                        <p className="text-[11px] font-semibold text-cyan-300">
+                          측정 데이터 자동 요약
+                        </p>
+
+                        <div className="text-[11px] text-slate-200 leading-relaxed space-y-1">
+
+                          <p>
+                            분석 중량: {activeRecord.points.length}개
+                          </p>
+
+                          <p>
+                            측정 MCV: {firstPoint?.mcvMs.toFixed(2) ?? '-'}
+                            {' → '}
+                            {lastPoint?.mcvMs.toFixed(2) ?? '-'} m/s
+                          </p>
+
+                          <p>
+                            적용 MVT: {activeRecord.mvt.valueMs.toFixed(2)}m/s
+                          </p>
+
+                          <p>
+                            부하–속도 기울기: {activeRecord.regression.slope.toFixed(4)}
+                          </p>
+
+                          <p className="pt-1 text-cyan-200 font-semibold">
+                            총 {activeRecord.points.length}개 중량의 MCV를 이용해
+                            최대근력을 추정했습니다.
+                          </p>
+
+                        </div>
+
+                      </div>
+                    )}
                   </div>
 
                   <div className="border-t border-slate-800 pt-2.5 space-y-0.5 text-[11px] font-mono tabular-nums text-slate-300">
