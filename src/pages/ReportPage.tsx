@@ -826,11 +826,13 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                     5. 분석 요약 및 변화 해설
                   </h2>
                   <span className="px-2 py-0.5 rounded border border-blue-200 bg-white text-[11px] font-semibold text-blue-800">
-                    Firebase AI 분석 해설
+                    {ENABLE_GEMINI_REPORT
+                      ? 'Firebase AI 분석 해설'
+                      : '측정 데이터 기반 자동 해설'}
                   </span>
                 </div>
 
-                {aiLoading && (
+                {ENABLE_GEMINI_REPORT && aiLoading && (
                   <div className="py-4 flex items-center gap-2.5 text-xs text-slate-600">
                     <Loader2 className="w-4 h-4 animate-spin text-blue-700" />
                     <span>
@@ -839,7 +841,7 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                   </div>
                 )}
 
-                {!aiLoading && aiError && (
+                {ENABLE_GEMINI_REPORT && !aiLoading && aiError && (
                   <div className="bg-white border border-rose-200 rounded-md p-3.5 space-y-2.5">
                     <div className="flex items-start gap-2 text-xs text-rose-900 leading-relaxed">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
@@ -873,7 +875,7 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                   </div>
                 )}
 
-                {!aiLoading && !aiError && interpretation && (
+                {ENABLE_GEMINI_REPORT && !aiLoading && !aiError && interpretation && (
                   <>
                     <p className="text-xs sm:text-[13px] font-semibold text-blue-900 leading-snug">
                       {renderBoldMarkdownText(interpretation.headline)}
@@ -885,6 +887,73 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                     </div>
                   </>
                 )}
+                {/* ================================================
+                    VELOMAX V1: 규칙 기반 자동 분석 해설
+                    Gemini API를 사용하지 않고 실제 측정 데이터를 해석합니다.
+                    V2에서는 기능 플래그를 통해 비활성화됩니다.
+                   ================================================ */}
+
+                {!ENABLE_GEMINI_REPORT &&
+                  ENABLE_RULE_BASED_REPORT &&
+                  ruleInterpretation && (
+
+                  <div className="space-y-2.5">
+
+                    {/* ① 핵심 한 줄 요약 */}
+                    <div className="bg-blue-50 border border-blue-100 rounded-md px-3 py-2.5">
+
+                      <p className="text-[11px] font-bold text-blue-800 mb-1">
+                        핵심 한 줄 요약
+                      </p>
+
+                      <p className="text-[13px] font-bold text-slate-900 leading-snug">
+                        {ruleInterpretation.headline}
+                      </p>
+
+                    </div>
+
+                    {/* ② 근력 변화 추세 */}
+                    <div className="space-y-1">
+
+                      <p className="text-[11px] font-bold text-blue-800">
+                        01. 근력 변화 추세
+                      </p>
+
+                      <p className="text-[11.5px] text-slate-700 leading-relaxed">
+                        {ruleInterpretation.trend}
+                      </p>
+
+                    </div>
+
+                    {/* ③ e1RM 활용 방법 및 가치 */}
+                    <div className="space-y-1">
+
+                      <p className="text-[11px] font-bold text-blue-800">
+                        02. e1RM 활용 방법 및 가치
+                      </p>
+
+                      <p className="text-[11.5px] text-slate-700 leading-relaxed">
+                        {ruleInterpretation.training}
+                      </p>
+
+                    </div>
+
+                    {/* ④ 직선 일치도 및 기울기 해석 */}
+                    <div className="space-y-1">
+
+                      <p className="text-[11px] font-bold text-blue-800">
+                        03. 직선 일치도 및 부하–속도 기울기
+                      </p>
+
+                      <p className="text-[11.5px] text-slate-700 leading-relaxed">
+                        {ruleInterpretation.regression}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                )}
               </section>
             </div>
 
@@ -895,7 +964,7 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                 {activeRecord.velocitySource === 'mediapipe'
                   ? 'MCV는 브라우저 내 AI 자세 추정과 기준 길이 맞추기를 통해 산출되었습니다. '
                   : '입력하신 MCV 수치를 그대로 사용하여 계산했습니다. '}
-                적용된 MVT({activeRecord.mvt.valueMs.toFixed(2)} m/s)는 사용자 구분별 기준값이며, 동 나이대 상위 %는 연령·성별·종목 기준에 따른 AI 참고 추정치입니다.
+                적용된 MVT({activeRecord.mvt.valueMs.toFixed(2)} m/s)는 사용자 구분별 기준값입니다. 분석 요약 및 변화 해설은 실제 측정 데이터와 선형회귀 결과를 기반으로 자동 생성되었습니다.
               </p>
               {activeRecord.isHighExtrapolation && (
                 <p>
