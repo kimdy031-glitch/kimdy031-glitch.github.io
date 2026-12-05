@@ -23,14 +23,29 @@ import {
 } from 'lucide-react';
 import { HistoryTrendChart, LoadVelocityChart } from '../components/Charts';
 import { VelocitySourceTag } from '../components/Notices';
+
+// V1/V2 기능 활성화 설정
+import {
+  ENABLE_GEMINI_REPORT,
+  ENABLE_RULE_BASED_REPORT,
+} from '../config/features';
+
 import { REPORT_AI_MODEL } from '../firebase';
 import { calculateRecommendedLoads } from '../services/analysis';
+
+// V2에서 사용할 기존 Gemini 서비스는 삭제하지 않습니다.
 import {
   ReportAiStageError,
   reportAiService,
   type ReportAiErrorInfo,
   type ReportAiInterpretation,
 } from '../services/reportAi';
+
+// V1 규칙 기반 자동 해설 엔진
+import {
+  generateRuleBasedInterpretation,
+} from '../services/reportInterpretation';
+
 import type { MeasurementRecord, UserProfile } from '../types/domain';
 import {
   formatBirthDateKo,
